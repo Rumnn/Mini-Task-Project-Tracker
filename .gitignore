@@ -1,0 +1,17 @@
+# Cấu hình riêng và thông tin đăng nhập
+.env
+.env.*
+!.env.example
+
+# Thư viện, kết quả build và cache
+node_modules/
+.next/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+
+# Log và tệp của hệ điều hành
+*.log
+.DS_Store
+Thumbs.db
