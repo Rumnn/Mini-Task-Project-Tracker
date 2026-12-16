@@ -19,6 +19,8 @@ function Board({id}:{id:string}){
  const [person,setPerson]=useState(''),[priority,setPriority]=useState(''),[search,setSearch]=useState('');
  const [editing,setEditing]=useState<Task|null|undefined>(undefined),[pending,setPending]=useState(false);
  const [message,setMessage]=useState(''),[error,setError]=useState('');
+ const [dragged,setDragged]=useState<Task|null>(null);
+ const canMove=(task:Task)=>admin||task.assigneeId===user.id;
  const key=['tasks',id];
  const project=useQuery({queryKey:['project',id],queryFn:({signal})=>get<Project>('/projects/'+id,signal)});
  const tasks=useQuery({queryKey:key,queryFn:({signal})=>get<Task[]>('/projects/'+id+'/tasks',signal),refetchOnWindowFocus:false});
@@ -44,10 +46,13 @@ function Board({id}:{id:string}){
  {error&&<p role="alert">{error}</p>}<p className="sr-only" role="status">{message}</p>
  <div className="board">{statusKeys.map(status=>{
  const column=visible.filter(t=>t.status===status);
- return <section className="lane" key={status} aria-label={statuses[status]}><div className="lane-head"><i style={{background:colors[status]}}/><h2>{statuses[status]}</h2><span>{column.length}</span></div>
- {column.map(task=><article className="task" key={task.id}><div className="section-head"><span className={'pill '+task.priority}>{priorities[task.priority]}</span>{admin&&<button className="icon-button" disabled={pending} aria-label={'Chỉnh sửa '+task.title} onClick={()=>setEditing(task)}><Pencil size={15}/></button>}</div>
+ return <section className="lane" key={status} aria-label={statuses[status]}
+ onDragOver={e=>{if(dragged&&!pending)e.preventDefault();}}
+ onDrop={e=>{e.preventDefault();if(dragged&&!pending&&dragged.status!==status)void move(dragged,status);setDragged(null);}}><div className="lane-head"><i style={{background:colors[status]}}/><h2>{statuses[status]}</h2><span>{column.length}</span></div>
+ {column.map(task=><article className="task" key={task.id} draggable={canMove(task)&&!pending}
+ onDragStart={e=>{e.dataTransfer.setData("text/plain",task.id);setDragged(task);}} onDragEnd={()=>setDragged(null)}><div className="section-head"><span className={'pill '+task.priority}>{priorities[task.priority]}</span>{admin&&<button className="icon-button" disabled={pending} aria-label={'Chỉnh sửa '+task.title} onClick={()=>setEditing(task)}><Pencil size={15}/></button>}</div>
  <h3>{task.title}</h3><p>{task.description}</p><div className="task-meta"><span><CalendarDays size={14}/>{dateLabel(task.deadline)}</span><span>{users.find(u=>u.id===task.assigneeId)?.fullName??'Chưa giao'}</span></div>
- {(admin||task.assigneeId===user.id)&&<select aria-label={'Chuyển trạng thái '+task.title} value={task.status} disabled={pending} onChange={e=>void move(task,e.target.value as Status)}>{statusKeys.map(s=><option key={s} value={s}>{statuses[s]}</option>)}</select>}</article>)}
+ {canMove(task)&&<select aria-label={'Chuyển trạng thái '+task.title} value={task.status} disabled={pending} onChange={e=>void move(task,e.target.value as Status)}>{statusKeys.map(s=><option key={s} value={s}>{statuses[s]}</option>)}</select>}</article>)}
  {!column.length&&<p className="empty-lane">Chưa có công việc</p>}</section>;})}</div>
  {editing!==undefined&&<TaskEditor task={editing} projectId={id} users={users} onClose={()=>setEditing(undefined)} onSave={result=>{put(result);setEditing(undefined);setError('');setMessage('Đã lưu công việc.');void client.invalidateQueries({queryKey:key});void client.invalidateQueries({queryKey:['stats']});}}/>}</>;
 }

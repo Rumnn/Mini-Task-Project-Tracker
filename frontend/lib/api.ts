@@ -25,6 +25,8 @@ export function failure(error:unknown) {
     if (error.response?.status===401) return 'Email hoặc mật khẩu không đúng.';
     if (error.response?.status===403) return 'Bạn chưa có quyền thực hiện thao tác này.';
     if (error.response?.status===404) return 'Không tìm thấy dữ liệu. Hãy tải lại trang.';
+    if (error.response?.status===409) return 'Dữ liệu bị trùng hoặc đang được sử dụng.';
+    if (error.response && error.response.status>=500) return 'Máy chủ gặp lỗi. Vui lòng thử lại.';
     if (error.response?.status===400) return 'Dữ liệu chưa hợp lệ. Vui lòng kiểm tra các trường.';
   }
   return 'Không thể kết nối với máy chủ. Vui lòng thử lại.';
